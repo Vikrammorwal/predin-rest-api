@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – Find Restaurants</title>
+<link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">🍽️ <span>Predin</span></div>
+  <div class="nav-links">
+    <a href="customer-home.html" class="nav-link active">Restaurants</a>
+    <a href="my-bookings.html" class="nav-link">My Bookings</a>
+  </div>
+  <div class="nav-user">
+    <span class="nav-name" id="navName"></span>
+    <a href="#" class="btn-logout" onclick="Auth.logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Find Your Perfect Table</h1>
+  <p>Book ahead. Skip the wait. Enjoy your meal.</p>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search by restaurant, cuisine or city..." onkeydown="if(event.key==='Enter')doSearch()"/>
+    <button onclick="doSearch()">Search</button>
+  </div>
+</div>
+
+<div class="page">
+  <div id="alertBox"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;margin-top:1rem">
+    <h2 class="page-title" id="sectionTitle" style="font-size:1.1rem;margin:0">All Restaurants</h2>
+    <span style="font-size:12px;color:var(--muted)" id="countLabel"></span>
+  </div>
+  <div id="restaurantList" class="rest-grid">
+    <div class="loading"><div class="spinner"></div><p style="margin-top:.75rem">Loading restaurants...</p></div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  Auth.requireCustomer();
+  document.getElementById('navName').textContent = 'Hello, ' + localStorage.getItem('fullName');
+
+  async function loadRestaurants(search) {
+    const list = document.getElementById('restaurantList');
+    list.innerHTML = '<div class="loading"><div class="spinner"></div><p style="margin-top:.75rem">Loading...</p></div>';
+    try {
+      const data = await Restaurants.getAll(search);
+      document.getElementById('countLabel').textContent = data.length + ' restaurants';
+      document.getElementById('sectionTitle').textContent = search ? 'Results for: "' + search + '"' : 'All Restaurants';
+      if (!data.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><h3>No restaurants found</h3><p>Try a different search term</p></div>'; return; }
+      list.innerHTML = data.map(r => `
+        <div class="rest-card">
+          <div class="rest-card-hdr">
+            <div class="rest-icon">🍽️</div>
+            <span class="badge-cuisine">${r.cuisineType || 'Restaurant'}</span>
+          </div>
+          <div class="rest-body">
+            <div class="rest-name">${r.name}</div>
+            <div class="rest-loc">📍 ${r.address || ''}, ${r.city || ''}</div>
+            <div class="rest-desc" style="margin-top:.35rem">${r.description || ''}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:.5rem">🕐 ${r.openingTime || ''} – ${r.closingTime || ''}</div>
+          </div>
+          <div class="rest-foot">
+            <a href="restaurant-detail.html?id=${r.restaurantId}" class="btn btn-primary btn-full">View &amp; Book</a>
+          </div>
+        </div>`).join('');
+    } catch (err) {
+      list.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><h3>Failed to load</h3><p>' + err.message + '</p></div>';
+    }
+  }
+
+  function doSearch() {
+    const q = document.getElementById('searchInput').value.trim();
+    loadRestaurants(q || null);
+  }
+
+  loadRestaurants();
+</script>
+</body>
+</html>

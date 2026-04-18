@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – Add Restaurant</title>
+<link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">🍽️ <span>Predin</span> <span class="nav-owner">Owner</span></div>
+  <div class="nav-links">
+    <a href="owner-dashboard.html" class="nav-link">Dashboard</a>
+  </div>
+  <div class="nav-user">
+    <span class="nav-name" id="navName"></span>
+    <a href="#" class="btn-logout" onclick="Auth.logout()">Logout</a>
+  </div>
+</nav>
+<div class="page-narrow">
+  <a href="owner-dashboard.html" class="back-link">← Back to dashboard</a>
+  <h1 class="page-title">Add Your Restaurant</h1>
+  <div id="alertBox"></div>
+  <div class="form-card">
+    <div class="form-group">
+      <label class="form-label">Restaurant Name *</label>
+      <input type="text" id="name" class="form-input owner" placeholder="e.g. Spice Garden" required/>
+    </div>
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">Cuisine Type</label>
+        <input type="text" id="cuisineType" class="form-input owner" placeholder="e.g. South Indian"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">City</label>
+        <input type="text" id="city" class="form-input owner" placeholder="e.g. Vijayawada"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Full Address</label>
+      <input type="text" id="address" class="form-input owner" placeholder="Street address"/>
+    </div>
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input type="tel" id="phone" class="form-input owner" placeholder="Contact number"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="email" class="form-input owner" placeholder="restaurant@email.com"/>
+      </div>
+    </div>
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">Opening Time</label>
+        <input type="time" id="openingTime" class="form-input owner"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Closing Time</label>
+        <input type="time" id="closingTime" class="form-input owner"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea id="description" class="form-input owner form-textarea" placeholder="Tell customers about your restaurant..."></textarea>
+    </div>
+    <button class="btn btn-owner btn-full" onclick="save()">Register Restaurant</button>
+  </div>
+</div>
+<script src="../js/api.js"></script>
+<script>
+  Auth.requireOwner();
+  document.getElementById('navName').textContent = 'Hello, ' + localStorage.getItem('fullName');
+
+  async function save() {
+    const name = document.getElementById('name').value.trim();
+    const alertBox = document.getElementById('alertBox');
+    if (!name) { alertBox.innerHTML = '<div class="alert alert-error">Restaurant name is required</div>'; return; }
+    try {
+      const r = await Restaurants.create({
+        name,
+        cuisineType:  document.getElementById('cuisineType').value,
+        city:         document.getElementById('city').value,
+        address:      document.getElementById('address').value,
+        phone:        document.getElementById('phone').value,
+        email:        document.getElementById('email').value,
+        openingTime:  document.getElementById('openingTime').value,
+        closingTime:  document.getElementById('closingTime').value,
+        description:  document.getElementById('description').value,
+      });
+      alertBox.innerHTML = '<div class="alert alert-success">Restaurant registered! Redirecting...</div>';
+      setTimeout(() => location.href = 'manage-tables.html?restId=' + r.restaurantId, 1000);
+    } catch (err) {
+      alertBox.innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+    }
+  }
+</script>
+</body>
+</html>

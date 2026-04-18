@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – Login</title>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="auth-split">
+  <div class="auth-left" id="leftPanel">
+    <div class="auth-brand-logo">🍽️</div>
+    <div class="auth-brand-name">Predin</div>
+    <div class="auth-brand-tag">Pre-booking Dining Planner</div>
+    <div class="auth-feats">
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Reserve tables in advance</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Skip the waiting queue</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Pre-select your meal</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Instant confirmation</div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2 class="auth-title">Welcome Back</h2>
+      <p class="auth-sub">Sign in to your account</p>
+      <div class="auth-tabs">
+        <a href="#" class="auth-tab active-c" onclick="setRole('CUSTOMER',this);return false">Customer</a>
+        <a href="#" class="auth-tab" onclick="setRole('OWNER',this);return false">Restaurant Owner</a>
+      </div>
+      <div id="alertBox"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="email" class="form-input" placeholder="you@example.com" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="password" class="form-input" placeholder="Your password" required/>
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+      <div class="auth-divider"><span>or</span></div>
+      <div class="auth-links">
+        <p>New customer? <a href="register.html?role=CUSTOMER" class="link">Create account</a></p>
+        <p>Restaurant owner? <a href="register.html?role=OWNER" class="link">Register restaurant</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/api.js"></script>
+<script>
+  // Redirect if already logged in
+  if (Auth.isLoggedIn()) {
+    window.location.href = Auth.getRole && localStorage.getItem('role') === 'OWNER'
+      ? 'pages/owner-dashboard.html' : 'pages/customer-home.html';
+  }
+
+  function setRole(role, el) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.className = 'auth-tab');
+    el.className = 'auth-tab ' + (role === 'OWNER' ? 'active-o' : 'active-c');
+    document.getElementById('leftPanel').className = 'auth-left' + (role === 'OWNER' ? ' owner' : '');
+    document.getElementById('loginBtn').className = 'btn btn-full ' + (role === 'OWNER' ? 'btn-owner' : 'btn-primary');
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    btn.textContent = 'Signing in...'; btn.disabled = true;
+    const alertBox = document.getElementById('alertBox');
+    alertBox.innerHTML = '';
+    try {
+      const data = await Auth.login({ email: document.getElementById('email').value, password: document.getElementById('password').value });
+      alertBox.innerHTML = '<div class="alert alert-success">Login successful! Redirecting...</div>';
+      setTimeout(() => {
+        window.location.href = data.role === 'OWNER' ? 'pages/owner-dashboard.html' : 'pages/customer-home.html';
+      }, 500);
+    } catch (err) {
+      alertBox.innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+      btn.textContent = 'Sign In'; btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

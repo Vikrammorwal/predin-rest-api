@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – Restaurant</title>
+<link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">🍽️ <span>Predin</span></div>
+  <div class="nav-links">
+    <a href="customer-home.html" class="nav-link">Restaurants</a>
+    <a href="my-bookings.html" class="nav-link">My Bookings</a>
+  </div>
+  <div class="nav-user">
+    <span class="nav-name" id="navName"></span>
+    <a href="#" class="btn-logout" onclick="Auth.logout()">Logout</a>
+  </div>
+</nav>
+<div class="page">
+  <a href="customer-home.html" class="back-link">← Back to restaurants</a>
+  <div id="restHeader" class="card" style="display:flex;gap:1.25rem;align-items:flex-start;margin-bottom:1.5rem"></div>
+
+  <div class="card" style="margin-bottom:1.5rem">
+    <h2 class="sec-title" style="margin-top:0">Select Date to See Available Tables</h2>
+    <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+      <input type="date" id="dateInput" class="form-input" style="width:auto" onchange="loadTables()"/>
+      <span id="dateLabel" style="font-size:13px;color:var(--muted)"></span>
+    </div>
+  </div>
+
+  <h2 class="sec-title">Available Tables</h2>
+  <div id="tablesList" class="avail-table-grid"></div>
+
+  <h2 class="sec-title" style="margin-top:1.5rem">Menu</h2>
+  <div id="menuList" class="menu-grid"></div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  Auth.requireCustomer();
+  document.getElementById('navName').textContent = 'Hello, ' + localStorage.getItem('fullName');
+  const restId = new URLSearchParams(location.search).get('id');
+  if (!restId) location.href = 'customer-home.html';
+
+  // Set today as default date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('dateInput').value = today;
+  document.getElementById('dateInput').min = today;
+
+  async function loadRestaurant() {
+    try {
+      const r = await Restaurants.getById(restId);
+      document.title = r.name + ' – Predin';
+      document.getElementById('restHeader').innerHTML = `
+        <div style="font-size:3rem;flex-shrink:0">🍽️</div>
+        <div>
+          <h1 class="page-title">${r.name}</h1>
+          <p style="font-size:12px;color:var(--mid);margin-bottom:.2rem">${r.cuisineType || ''} &nbsp;•&nbsp; 📍 ${r.address || ''}, ${r.city || ''}</p>
+          <p style="font-size:12px;color:var(--mid);margin-bottom:.4rem">📞 ${r.phone || ''} &nbsp;•&nbsp; 🕐 ${r.openingTime || ''} – ${r.closingTime || ''}</p>
+          <p style="font-size:13px;color:var(--muted)">${r.description || ''}</p>
+        </div>`;
+    } catch (err) {
+      document.getElementById('restHeader').innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+    }
+  }
+
+  async function loadTables() {
+    const date = document.getElementById('dateInput').value;
+    document.getElementById('dateLabel').textContent = 'Showing for: ' + date;
+    const tl = document.getElementById('tablesList');
+    tl.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+    try {
+      const tables = await Tables.getAvailable(restId, date);
+      if (!tables.length) { tl.innerHTML = '<div class="empty"><div class="empty-icon">😔</div><p>No tables available for this date</p></div>'; return; }
+      tl.innerHTML = tables.map(t => `
+        <div class="avail-table">
+          <div class="avail-table-num">Table ${t.tableNumber}</div>
+          <div class="avail-table-cap">👥 ${t.capacity} guests max</div>
+          <div style="margin-top:.5rem"><span class="badge badge-available">Available</span></div>
+          <a href="booking-form.html?restId=${restId}&tableId=${t.tableId}&date=${date}" class="btn btn-primary btn-full" style="margin-top:.6rem;display:block">Select</a>
+        </div>`).join('');
+    } catch (err) {
+      tl.innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+    }
+  }
+
+  async function loadMenu() {
+    try {
+      const items = await Menu.getPublic(restId);
+      const ml = document.getElementById('menuList');
+      if (!items.length) { ml.innerHTML = '<p style="color:var(--muted);font-size:13px">No menu items listed yet</p>'; return; }
+      ml.innerHTML = items.map(m => `
+        <div class="menu-card">
+          <div class="menu-top"><span class="veg-dot ${m.isVeg ? 'veg' : 'nonveg'}"></span><span class="menu-name">${m.itemName}</span></div>
+          <div class="menu-desc">${m.description || ''}</div>
+          <div class="menu-foot"><span class="menu-cat">${m.category || ''}</span><span class="menu-price">₹${m.price}</span></div>
+        </div>`).join('');
+    } catch (err) {}
+  }
+
+  loadRestaurant();
+  loadTables();
+  loadMenu();
+</script>
+</body>
+</html>

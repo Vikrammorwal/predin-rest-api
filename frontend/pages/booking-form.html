@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – Book Table</title>
+<link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">🍽️ <span>Predin</span></div>
+  <div class="nav-links">
+    <a href="customer-home.html" class="nav-link">Restaurants</a>
+    <a href="my-bookings.html" class="nav-link">My Bookings</a>
+  </div>
+  <div class="nav-user">
+    <span class="nav-name" id="navName"></span>
+    <a href="#" class="btn-logout" onclick="Auth.logout()">Logout</a>
+  </div>
+</nav>
+<div class="page-narrow">
+  <a id="backLink" href="#" class="back-link">← Back to restaurant</a>
+  <h1 class="page-title">Confirm Your Booking</h1>
+  <div id="summaryBox" class="summary-card"></div>
+  <div id="alertBox"></div>
+  <div class="form-card">
+    <form id="bookingForm">
+      <div class="form-group">
+        <label class="form-label">Preferred Time</label>
+        <select id="bookingTime" class="form-input" required>
+          <option value="">-- Select time --</option>
+          <option value="12:00">12:00 PM</option><option value="13:00">1:00 PM</option>
+          <option value="14:00">2:00 PM</option><option value="19:00">7:00 PM</option>
+          <option value="20:00">8:00 PM</option><option value="21:00">9:00 PM</option>
+          <option value="22:00">10:00 PM</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Number of Guests</label>
+        <input type="number" id="guests" class="form-input" min="1" placeholder="How many guests?" required/>
+        <span id="capacityHint" class="form-hint"></span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pre-select a Meal <span style="color:var(--muted)">(optional)</span></label>
+        <select id="menuItemId" class="form-input">
+          <option value="">-- Choose a meal (optional) --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Special Requests</label>
+        <textarea id="specialRequests" class="form-input form-textarea" placeholder="Allergies, seating preferences, celebrations..."></textarea>
+      </div>
+      <button type="submit" id="submitBtn" class="btn btn-primary btn-full">Confirm Booking</button>
+    </form>
+  </div>
+</div>
+<script src="../js/api.js"></script>
+<script>
+  Auth.requireCustomer();
+  document.getElementById('navName').textContent = 'Hello, ' + localStorage.getItem('fullName');
+  const params = new URLSearchParams(location.search);
+  const restId = params.get('restId'), tableId = params.get('tableId'), date = params.get('date');
+  if (!restId || !tableId || !date) location.href = 'customer-home.html';
+  document.getElementById('backLink').href = 'restaurant-detail.html?id=' + restId;
+
+  async function loadContext() {
+    try {
+      const [rest, tables, menu] = await Promise.all([
+        Restaurants.getById(restId),
+        Tables.getAll(restId),
+        Menu.getPublic(restId)
+      ]);
+      const table = tables.find(t => t.tableId == tableId) || { tableNumber: tableId, capacity: '?' };
+      document.getElementById('capacityHint').textContent = 'Max: ' + table.capacity + ' guests for this table';
+      document.getElementById('guests').max = table.capacity;
+      document.getElementById('summaryBox').innerHTML = `
+        <div class="summary-row"><span class="summary-label">Restaurant</span><span class="summary-val">${rest.name}</span></div>
+        <div class="summary-row"><span class="summary-label">Table</span><span class="summary-val">Table ${table.tableNumber} (up to ${table.capacity} guests)</span></div>
+        <div class="summary-row"><span class="summary-label">Date</span><span class="summary-val">${date}</span></div>`;
+      if (menu.length) {
+        const sel = document.getElementById('menuItemId');
+        menu.forEach(m => { const o = document.createElement('option'); o.value = m.menuId; o.textContent = m.itemName + ' – ₹' + m.price; sel.appendChild(o); });
+      }
+    } catch (err) { document.getElementById('alertBox').innerHTML = '<div class="alert alert-error">' + err.message + '</div>'; }
+  }
+
+  document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.textContent = 'Confirming...'; btn.disabled = true;
+    document.getElementById('alertBox').innerHTML = '';
+    const menuVal = document.getElementById('menuItemId').value;
+    try {
+      const booking = await Bookings.create({
+        restaurantId: Number(restId), tableId: Number(tableId),
+        menuItemId: menuVal ? Number(menuVal) : null,
+        bookingDate: date, bookingTime: document.getElementById('bookingTime').value,
+        guests: Number(document.getElementById('guests').value),
+        specialRequests: document.getElementById('specialRequests').value
+      });
+      document.getElementById('alertBox').innerHTML = '<div class="alert alert-success">🎉 Booking confirmed! Code: <strong>' + booking.confirmationCode + '</strong></div>';
+      btn.textContent = 'View My Bookings';
+      btn.onclick = () => location.href = 'my-bookings.html';
+      btn.disabled = false;
+    } catch (err) {
+      document.getElementById('alertBox').innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+      btn.textContent = 'Confirm Booking'; btn.disabled = false;
+    }
+  });
+
+  loadContext();
+</script>
+</body>
+</html>

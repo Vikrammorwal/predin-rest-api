@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – My Bookings</title>
+<link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">🍽️ <span>Predin</span></div>
+  <div class="nav-links">
+    <a href="customer-home.html" class="nav-link">Restaurants</a>
+    <a href="my-bookings.html" class="nav-link active">My Bookings</a>
+  </div>
+  <div class="nav-user">
+    <span class="nav-name" id="navName"></span>
+    <a href="#" class="btn-logout" onclick="Auth.logout()">Logout</a>
+  </div>
+</nav>
+<div class="page">
+  <h1 class="page-title">My Bookings</h1>
+  <div id="alertBox"></div>
+  <div id="bookingsList"></div>
+</div>
+<script src="../js/api.js"></script>
+<script>
+  Auth.requireCustomer();
+  document.getElementById('navName').textContent = 'Hello, ' + localStorage.getItem('fullName');
+
+  const statusClass = s => ({ CONFIRMED:'badge-confirmed', PENDING:'badge-pending', REJECTED:'badge-rejected', CANCELLED:'badge-cancelled', COMPLETED:'badge-completed' }[s] || 'badge-pending');
+
+  async function load() {
+    const bl = document.getElementById('bookingsList');
+    bl.innerHTML = '<div class="loading"><div class="spinner"></div><p style="margin-top:.75rem">Loading your bookings...</p></div>';
+    try {
+      const bookings = await Bookings.mine();
+      if (!bookings.length) { bl.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><h3>No bookings yet</h3><p><a href="customer-home.html" class="link">Browse restaurants</a> and make your first booking!</p></div>'; return; }
+      bl.innerHTML = bookings.map(b => `
+        <div class="booking-card">
+          <div>
+            <div class="bk-name">${b.restaurantName}</div>
+            <div class="bk-detail">📅 ${b.bookingDate} &nbsp; 🕐 ${b.bookingTime}</div>
+            <div class="bk-detail">🪑 Table ${b.tableNumber} &nbsp;•&nbsp; 👥 ${b.guests} guests</div>
+            ${b.menuItemName ? `<div class="bk-detail">🍛 Pre-selected: ${b.menuItemName}</div>` : ''}
+            ${b.specialRequests ? `<div class="bk-detail">📝 ${b.specialRequests}</div>` : ''}
+            <div class="bk-code">Confirmation: <strong>${b.confirmationCode}</strong></div>
+          </div>
+          <div class="bk-right">
+            <span class="badge ${statusClass(b.status)}">${b.status}</span>
+            ${b.status === 'PENDING' ? `<button class="btn btn-sm btn-cancel" onclick="cancelBooking(${b.bookingId})">Cancel</button>` : ''}
+          </div>
+        </div>`).join('');
+    } catch (err) {
+      bl.innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+    }
+  }
+
+  async function cancelBooking(id) {
+    if (!confirm('Cancel this booking?')) return;
+    try {
+      await Bookings.cancel(id);
+      document.getElementById('alertBox').innerHTML = '<div class="alert alert-success">Booking cancelled successfully</div>';
+      load();
+    } catch (err) {
+      document.getElementById('alertBox').innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>

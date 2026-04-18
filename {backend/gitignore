@@ -1,0 +1,10 @@
+# Backend
+backend/target/
+
+# Frontend
+frontend/node_modules/
+
+# Eclipse
+.settings/
+.classpath
+.project

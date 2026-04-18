@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – Register</title>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="auth-split">
+  <div class="auth-left" id="leftPanel">
+    <div class="auth-brand-logo">🍽️</div>
+    <div class="auth-brand-name">Predin</div>
+    <div class="auth-brand-tag" id="leftTag">Customer Portal</div>
+    <div class="auth-feats" id="featsCust">
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Book any restaurant, anytime</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> View live table availability</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Pre-order your meals</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Track all your bookings</div>
+    </div>
+    <div class="auth-feats" id="featsOwner" style="display:none">
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Manage restaurant bookings</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Control table availability</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Manage menu and pricing</div>
+      <div class="auth-feat"><span class="auth-feat-ico">✓</span> Real-time dashboard</div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2 class="auth-title" id="cardTitle">Create Account</h2>
+      <p class="auth-sub" id="cardSub">Start booking your favourite tables</p>
+      <div class="role-badge cust" id="roleBadge">👤 Customer</div>
+      <div id="alertBox"></div>
+      <form id="regForm">
+        <input type="hidden" id="roleField" value="CUSTOMER"/>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="fullName" class="form-input" placeholder="Your full name" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="email" class="form-input" placeholder="you@example.com" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" id="phone" class="form-input" placeholder="10-digit mobile"/>
+        </div>
+        <div class="form-row2">
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" id="password" class="form-input" placeholder="Min 6 chars" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password</label>
+            <input type="password" id="confirm" class="form-input" placeholder="Repeat" required/>
+          </div>
+        </div>
+        <button type="submit" id="regBtn" class="btn btn-primary btn-full">Create My Account</button>
+      </form>
+      <div class="auth-divider"><span>or</span></div>
+      <div class="auth-links">
+        <p>Already have an account? <a href="login.html" class="link">Sign in</a></p>
+        <p id="switchLink">Restaurant owner? <a href="register.html?role=OWNER" class="link">Register here</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/api.js"></script>
+<script>
+  const role = new URLSearchParams(location.search).get('role') || 'CUSTOMER';
+  const isOwner = role === 'OWNER';
+  document.getElementById('roleField').value = role;
+
+  if (isOwner) {
+    document.getElementById('leftPanel').classList.add('owner');
+    document.getElementById('leftTag').textContent = 'Restaurant Owner Portal';
+    document.getElementById('featsCust').style.display = 'none';
+    document.getElementById('featsOwner').style.display = 'flex';
+    document.getElementById('cardTitle').textContent = 'Register Your Restaurant';
+    document.getElementById('cardSub').textContent = 'Join as a restaurant owner';
+    document.getElementById('roleBadge').className = 'role-badge owner';
+    document.getElementById('roleBadge').textContent = '🏪 Restaurant Owner';
+    document.getElementById('regBtn').className = 'btn btn-owner btn-full';
+    document.getElementById('regBtn').textContent = 'Register as Owner';
+    document.getElementById('switchLink').innerHTML = 'Looking to dine? <a href="register.html?role=CUSTOMER" class="link">Customer sign up</a>';
+    document.querySelectorAll('.form-input').forEach(i => i.classList.add('owner'));
+  }
+
+  document.getElementById('regForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('alertBox');
+    alertBox.innerHTML = '';
+    const pwd = document.getElementById('password').value;
+    const confirm = document.getElementById('confirm').value;
+    if (pwd !== confirm) { alertBox.innerHTML = '<div class="alert alert-error">Passwords do not match</div>'; return; }
+    const btn = document.getElementById('regBtn');
+    btn.textContent = 'Registering...'; btn.disabled = true;
+    try {
+      const data = await Auth.register({
+        fullName: document.getElementById('fullName').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        password: pwd,
+        role: role
+      });
+      alertBox.innerHTML = '<div class="alert alert-success">Registration successful! Redirecting...</div>';
+      setTimeout(() => {
+        window.location.href = data.role === 'OWNER' ? 'pages/owner-dashboard.html' : 'pages/customer-home.html';
+      }, 600);
+    } catch (err) {
+      alertBox.innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+      btn.textContent = isOwner ? 'Register as Owner' : 'Create My Account';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

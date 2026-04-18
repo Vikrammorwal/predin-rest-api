@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predin – Manage Tables</title>
+<link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">🍽️ <span>Predin</span> <span class="nav-owner">Owner</span></div>
+  <div class="nav-links" id="ownerNav"></div>
+  <div class="nav-user">
+    <span class="nav-name" id="navName"></span>
+    <a href="#" class="btn-logout" onclick="Auth.logout()">Logout</a>
+  </div>
+</nav>
+<div class="page">
+  <h1 class="page-title">Manage Tables</h1>
+  <p class="page-sub" id="restLabel"></p>
+
+  <!-- Add table form -->
+  <div class="form-card">
+    <div class="form-card-title">Add New Table</div>
+    <div id="addAlert"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:.75rem;align-items:end">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Table Number</label>
+        <input type="text" id="tableNumber" class="form-input owner" placeholder="e.g. T6" required/>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Seating Capacity</label>
+        <input type="number" id="capacity" class="form-input owner" min="1" max="20" placeholder="e.g. 4" required/>
+      </div>
+      <button class="btn btn-owner" onclick="addTable()">Add Table</button>
+    </div>
+  </div>
+
+  <h2 class="sec-title">Current Tables</h2>
+  <div id="tablesList"></div>
+</div>
+<script src="../js/api.js"></script>
+<script>
+  Auth.requireOwner();
+  document.getElementById('navName').textContent = 'Hello, ' + localStorage.getItem('fullName');
+  const restId = new URLSearchParams(location.search).get('restId');
+  if (!restId) location.href = 'owner-dashboard.html';
+
+  document.getElementById('ownerNav').innerHTML = `
+    <a href="owner-dashboard.html" class="nav-link">Dashboard</a>
+    <a href="manage-bookings.html?restId=${restId}" class="nav-link">Bookings</a>
+    <a href="manage-tables.html?restId=${restId}" class="nav-link active">Tables</a>
+    <a href="manage-menu.html?restId=${restId}" class="nav-link">Menu</a>`;
+
+  const statusClass = s => ({ AVAILABLE:'badge-available', OCCUPIED:'badge-occupied', RESERVED:'badge-reserved' }[s] || '');
+  const tblClass    = s => ({ AVAILABLE:'avail', OCCUPIED:'occ', RESERVED:'res' }[s] || '');
+
+  async function load() {
+    const tl = document.getElementById('tablesList');
+    try {
+      const rest = await Restaurants.getById(restId);
+      document.getElementById('restLabel').textContent = rest.name;
+      const tables = await Tables.getAll(restId);
+      if (!tables.length) {
+        tl.innerHTML = '<div class="empty"><div class="empty-icon">🪑</div><h3>No tables yet</h3><p>Add your first table above</p></div>';
+        return;
+      }
+      tl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem">
+        ${tables.map(t => `
+          <div class="card" style="padding:1rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+              <strong>Table ${t.tableNumber}</strong>
+              <span class="badge ${statusClass(t.status)}">${t.status}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:.75rem">👥 ${t.capacity} guests max</div>
+            <select class="form-input owner" style="font-size:12px;padding:.35rem .6rem" onchange="changeStatus(${t.tableId},this.value)">
+              ${['AVAILABLE','OCCUPIED','RESERVED','INACTIVE'].map(s =>
+                `<option value="${s}" ${t.status===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>`).join('')}
+      </div>`;
+    } catch (err) {
+      tl.innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+    }
+  }
+
+  async function addTable() {
+    const num = document.getElementById('tableNumber').value.trim();
+    const cap = document.getElementById('capacity').value;
+    const alert = document.getElementById('addAlert');
+    if (!num || !cap) { alert.innerHTML = '<div class="alert alert-error">Fill all fields</div>'; return; }
+    try {
+      await Tables.add(restId, { tableNumber: num, capacity: Number(cap) });
+      alert.innerHTML = '<div class="alert alert-success">Table added!</div>';
+      document.getElementById('tableNumber').value = '';
+      document.getElementById('capacity').value = '';
+      load();
+      setTimeout(() => alert.innerHTML = '', 3000);
+    } catch (err) {
+      alert.innerHTML = '<div class="alert alert-error">' + err.message + '</div>';
+    }
+  }
+
+  async function changeStatus(tableId, status) {
+    try {
+      await Tables.setStatus(tableId, status);
+    } catch (err) {
+      document.getElementById('tablesList').insertAdjacentHTML('afterbegin', '<div class="alert alert-error">' + err.message + '</div>');
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>
